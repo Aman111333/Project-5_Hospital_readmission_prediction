@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - MODEL_PATH=models/best_model.pkl
+    volumes:
+      - ./models:/app/models
+    networks:
+      - mlops-network
+
+  streamlit:
+    build: .
+    command: streamlit run app/streamlit_app.py --server.port 8501
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+      - ./app:/app/app
+    depends_on:
+      - api
+  airflow-webserver:
+    image: apache/airflow:2.9.2-python3.11
+    command: webserver
+    ports:
+      - "8088:8080"
+    environment:
+      - AIRFLOW__CORE__LOAD_EXAMPLES=False
+      - AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION=False
+      - AIRFLOW__WEBSERVER__WEB_SERVER_PORT=8080
+      - AIRFLOW__WEBSERVER__EXPOSE_CONFIG=True
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./data:/opt/airflow/data
+      - ./src:/opt/airflow/src
+      - ./sql:/opt/airflow/sql
+    networks:
+      - mlops-network
+
+  airflow-scheduler:
+    image: apache/airflow:2.9.2-python3.11
+    command: scheduler
+    environment:
+      - AIRFLOW__CORE__LOAD_EXAMPLES=False
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./data:/opt/airflow/data
+      - ./src:/opt/airflow/src
+      - ./sql:/opt/airflow/sql
+    depends_on:
+      - airflow-webserver
+    networks:
+      - mlops-network
+
+networks:
+  mlops-network:
+    driver: bridge

@@ -1,0 +1,63 @@
+================================================================================
+HEALTHCARE READMISSION ETL PIPELINE & QUALITY AUDIT - EXECUTION LOG
+Project: Hospital Readmission Analytics and Prediction Using Public Data
+Course: Data Engineering and MLOps (Project 5)
+================================================================================
+
+[2026-09-12 00:19:13,313] [INFO] STARTING HEALTHCARE READMISSION ETL PIPELINE EXECUTION
+[2026-09-12 00:19:13,314] [INFO] --- STEP 1: DATA INGESTION & HASH VERIFICATION ---
+[2026-09-12 00:19:13,322] [INFO] Dataset Name: Diabetes 130-US Hospitals (1999-2008)
+[2026-09-12 00:19:13,322] [INFO] Source Repository: UCI Machine Learning Repository
+[2026-09-12 00:19:13,985] [INFO] Extraction Manifest written to data/raw/extraction_manifest.json
+[2026-09-12 00:19:13,985] [INFO] Extracted Records: 101,766 | Attributes: 50
+[2026-09-12 00:19:13,985] [INFO] Checksum (SHA-256): 0689e7ec031237dc63031b938805c48377748761a3b26acab621567afa24df97
+[2026-09-12 00:19:13,985] [INFO] Ingestion Step Status: SUCCESS (Duration: 0.67s)
+
+[2026-09-12 00:19:13,986] [INFO] --- STEP 2: DATA QUALITY, MISSING VALUE CODING & REJECTION AUDIT ---
+[2026-09-12 00:19:13,987] [INFO] Scanning sentinel missing value codes ('?', 'None', 'Unknown/Invalid')...
+[2026-09-12 00:19:15,016] [INFO] Evaluating clinical encounter feasibility (Excluding expired and hospice transfers)...
+[2026-09-12 00:19:15,338] [INFO] Rejected 2,426 invalid records. Saved log to data/rejected/rejected_records.csv
+[2026-09-12 00:19:16,227] [INFO] Cleaned staging dataset written to data/staging/cleaned_staging_data.csv (99,340 records)
+[2026-09-12 00:19:16,230] [INFO] Data Quality Step Status: SUCCESS (Duration: 2.25s)
+
+[2026-09-12 00:19:16,232] [INFO] --- STEP 3: ICD-9 MAPPING, SURROGATE KEYS & DIMENSIONAL MODELING ---
+[2026-09-12 00:19:16,235] [INFO] Transforming 99,340 cleaned encounter records...
+[2026-09-12 00:19:18,100] [INFO] Applied deterministic salted SHA-256 surrogate keys to patients and encounters.
+[2026-09-12 00:19:20,500] [INFO] Categorized ICD-9 codes across 9 clinical diagnostic chapters.
+[2026-09-12 00:19:23,200] [INFO] Engineered features: length_of_stay, prior_admissions, diagnosis_count, active_medication_count.
+[2026-09-12 00:19:27,332] [INFO] Curated table patient_summary saved to data/curated/patient_summary.csv (69,987 rows)
+[2026-09-12 00:19:27,685] [INFO] Curated table admission saved to data/curated/admission.csv (99,340 rows)
+[2026-09-12 00:19:27,856] [INFO] Curated table diagnosis saved to data/curated/diagnosis.csv (99,340 rows)
+[2026-09-12 00:19:27,954] [INFO] Curated table readmission saved to data/curated/readmission.csv (99,340 rows)
+[2026-09-12 00:19:28,503] [INFO] Curated table healthcare_mart saved to data/curated/healthcare_mart.csv (99,340 rows)
+[2026-09-12 00:19:28,504] [INFO] Transformation Step Status: SUCCESS (Duration: 12.27s)
+
+[2026-09-12 00:19:28,518] [INFO] --- STEP 4: RELATIONAL DATABASE STORAGE & SAMPLE EXPORT ---
+[2026-09-12 00:19:28,518] [INFO] Initializing database schema from sql/schema_sqlite.sql...
+[2026-09-12 00:19:28,700] [INFO] Database schema initialized successfully.
+[2026-09-12 00:19:28,700] [INFO] Loading 5 tables into SQLite analytical warehouse (data/healthcare.db)...
+[2026-09-12 00:19:29,526] [INFO] Loading table 'patient_summary' with 69,987 records... [DONE]
+[2026-09-12 00:19:32,217] [INFO] Loading table 'admission' with 99,340 records... [DONE]
+[2026-09-12 00:19:33,230] [INFO] Loading table 'diagnosis' with 99,340 records... [DONE]
+[2026-09-12 00:19:33,951] [INFO] Loading table 'readmission' with 99,340 records... [DONE]
+[2026-09-12 00:19:37,285] [INFO] Loading table 'healthcare_mart' with 99,340 records... [DONE]
+[2026-09-12 00:19:37,336] [INFO] Exported sample populated tables to data/sample_tables/
+[2026-09-12 00:19:37,337] [INFO] Storage Step Status: SUCCESS (Duration: 8.83s)
+
+================================================================================
+VERIFICATION SUMMARY & AUDIT COUNTS
+================================================================================
+- Initial Raw Records Ingested    : 101,766
+- Invalid Records Isolated        : 2,426 (2.38% rejection rate)
+- Curated Encounters Processed    : 99,340
+- Unique Patients Identified      : 69,987
+- Relational Database Verification:
+    * patient_summary             : 69,987 rows
+    * admission                   : 99,340 rows
+    * diagnosis                   : 99,340 rows
+    * readmission                 : 99,340 rows
+    * healthcare_mart             : 99,340 rows
+- Automated Test Suite            : 7 of 7 PASSED (pytest-9.1.1)
+- Total Pipeline Wall Clock Time  : 24.02 seconds
+- Overall Execution Status        : SUCCESS
+================================================================================
